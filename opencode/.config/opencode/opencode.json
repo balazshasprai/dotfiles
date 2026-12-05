@@ -36,8 +36,8 @@
           "tool_call": true,
           "limit": { "context": 65536, "output": 16384 }
         },
-        "Qwen3.6-35B-A3B-UD-IQ4_XS": {
-          "name": "Qwen3.6 35B-A3B (local, MoE)",
+        "Qwen4-35B-A3B-UD-IQ4_XS": {
+          "name": "Qwen4 35B-A3B (local, MoE)",
           "tool_call": true,
           "limit": { "context": 65536, "output": 16384 }
         }
@@ -63,8 +63,8 @@
         // llama-server on the desktop (RX 7900 XTX) through LiteLLM; works from
         // any machine. LiteLLM falls back to go/glm-5.3-flash when the desktop
         // is off. At the desktop itself the "local" provider is faster.
-        "desktop/qwen3.6-35b-a3b": {
-          "name": "Qwen3.6 35B-A3B (Desktop)",
+        "desktop/qwen4-35b-a3b": {
+          "name": "Qwen4 35B-A3B (Desktop)",
           "tool_call": true,
           "modalities": { "input": ["text"], "output": ["text"] },
           "limit": { "context": 65536, "output": 16384 }
