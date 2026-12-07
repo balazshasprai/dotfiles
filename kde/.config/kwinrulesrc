@@ -29,9 +29,17 @@ wmclass=\scom.github.iwalton3.jellyfin-media-player
 wmclasscomplete=true
 wmclassmatch=1
 
+[951bb32a-fe23-49dc-aa9e-148231ba72e5]
+Description=Application settings for mpv
+adaptivesync=false
+adaptivesyncrule=2
+tearing=false
+tearingrule=2
+wmclass=mpv
+wmclassmatch=1
+
 [General]
-count=4
-rules=a148f86b-a483-4d30-9143-4ff4217e1723,30309279-49d0-4ff3-a95b-e36b5c004a4e,488cf3c0-88a9-41c3-931b-837cef08aab4,87429052-aff7-46e3-8276-c71429338e4f
+Order=951bb32a-fe23-49dc-aa9e-148231ba72e5,a148f86b-a483-4d30-9143-4ff4217e1723,30309279-49d0-4ff3-a95b-e36b5c004a4e,488cf3c0-88a9-41c3-931b-837cef08aab4,87429052-aff7-46e3-8276-c71429338e4f
 
 [a148f86b-a483-4d30-9143-4ff4217e1723]
 Description=Window settings for mpv
