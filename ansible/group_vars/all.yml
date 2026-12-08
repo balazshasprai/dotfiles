@@ -62,6 +62,9 @@ zsh_completion_cache:
   kubie: "kubie generate-completion"
   glab: "glab completion -s zsh"
   opencode: "opencode --completions zsh"
+  uv: "uv generate-shell-completion zsh"
+  uvx: "uvx --generate-shell-completion zsh"
+  just: "just --completions zsh"
 
 # true = regenerate the cache on this run (after upgrading tools)
 refresh_completions: false

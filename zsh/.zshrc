@@ -108,9 +108,6 @@ source $ZSH/oh-my-zsh.sh
 (( $+commands[kubecolor] )) && compdef kubecolor=kubectl
 (( $+commands[kubectx] )) && alias kctx="kubectx"
 (( $+commands[kubens] )) && alias kns="kubens"
-(( $+commands[uv])) && eval "$(uv generate-shell-completion zsh)"
-(( $+commands[uvx])) && eval "$(uvx --generate-shell-completion zsh)"
-(( $+commands[just])) && eval "$(just --completions zsh)"
 
 # zoxide and starship initialization if available
 if (( $+commands[zoxide] )); then
@@ -158,5 +155,4 @@ if [[ -d "$HOME/.zshrc.d" ]]; then
   done
 fi
 
-autoload -U +X bashcompinit && bashcompinit
-(( $+commands[influx] )) && complete -o nospace -C /usr/bin/tofu tofu
+# autoload -U +X bashcompinit && bashcompinit
