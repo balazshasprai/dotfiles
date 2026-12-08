@@ -1,0 +1,122 @@
+---
+- name: Pick Homebrew paths for this OS
+  ansible.builtin.set_fact:
+    brew_candidates: >-
+      {{ ['/opt/homebrew/bin/brew', '/usr/local/bin/brew']
+         if ansible_os_family == 'Darwin'
+         else ['/home/linuxbrew/.linuxbrew/bin/brew'] }}
+    brew_prefix: >-
+      {{ ('/opt/homebrew' if ansible_machine == 'arm64' else '/usr/local')
+         if ansible_os_family == 'Darwin'
+         else '/home/linuxbrew/.linuxbrew' }}
+
+- name: Look for an existing Homebrew installation
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: "{{ brew_candidates }}"
+  register: _brew_candidates
+
+- name: Remember the brew binary path (empty = not installed yet)
+  ansible.builtin.set_fact:
+    brew_bin: >-
+      {{ (_brew_candidates.results
+          | selectattr('stat.exists')
+          | map(attribute='item') | list | first) | default('') }}
+
+- name: Pre-create the Homebrew prefix so the installer needs no sudo
+  become: "{{ use_sudo | bool }}"
+  ansible.builtin.file:
+    path: "{{ '/opt/homebrew' if (ansible_os_family == 'Darwin' and ansible_machine == 'arm64') else '/home/linuxbrew' }}"
+    state: directory
+    owner: "{{ ansible_user_id }}"
+    mode: "0755"
+  when:
+    - brew_bin | length == 0
+    - use_sudo | bool
+    - not (ansible_os_family == 'Darwin' and ansible_machine != 'arm64')  # Intel macs: let the installer handle /usr/local
+
+- name: Note about Homebrew without sudo
+  ansible.builtin.debug:
+    msg: >-
+      Homebrew is not installed and use_sudo=false — the installer will try to
+      proceed without sudo and may fail. On a fresh machine, re-run
+      ./bootstrap.sh and answer "yes" to the sudo question.
+  when:
+    - brew_bin | length == 0
+    - not (use_sudo | bool)
+
+- name: Install Homebrew (non-interactive)
+  ansible.builtin.shell:
+    cmd: curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh | bash
+  environment:
+    NONINTERACTIVE: "1"
+  when: brew_bin | length == 0
+
+- name: Point brew_bin at the fresh install
+  ansible.builtin.set_fact:
+    brew_bin: "{{ brew_prefix }}/bin/brew"
+  when: brew_bin | length == 0
+
+- name: PATH including Homebrew for the rest of the run
+  ansible.builtin.set_fact:
+    brew_env_path: "{{ brew_prefix }}/bin:{{ ansible_env.PATH }}"
+
+- name: Ensure brew shellenv is sourced by login shells (macOS)
+  ansible.builtin.lineinfile:
+    path: "{{ ansible_env.HOME }}/.zprofile"
+    line: 'eval "$({{ brew_prefix }}/bin/brew shellenv)"'
+    create: true
+    mode: "0644"
+  when: ansible_os_family == 'Darwin'
+
+- name: Check for a local Brewfile
+  ansible.builtin.stat:
+    path: "{{ dotfiles_dir }}/Brewfile.local"
+  register: _brewfile_local
+
+- name: Check that the selected profile Brewfiles exist
+  ansible.builtin.stat:
+    path: "{{ dotfiles_dir }}/{{ item }}.Brewfile"
+  loop: "{{ brew_profiles }}"
+  register: _profile_files
+
+- name: Warn about missing profile Brewfiles
+  ansible.builtin.debug:
+    msg: "Profile Brewfile not found, skipping: {{ item.item }}.Brewfile"
+  loop: "{{ _profile_files.results | rejectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: brew bundle (base)
+  ansible.builtin.command:
+    cmd: >-
+      {{ brew_bin }} bundle --file={{ dotfiles_dir }}/Brewfile
+      {{ '' if (upgrade_brew | bool) else '--no-upgrade' }}
+  environment:
+    PATH: "{{ brew_env_path }}"
+    HOMEBREW_NO_AUTO_UPDATE: "1"
+  changed_when: true
+
+- name: brew bundle (selected profiles)
+  ansible.builtin.command:
+    cmd: >-
+      {{ brew_bin }} bundle --file={{ dotfiles_dir }}/{{ item.item }}.Brewfile
+      {{ '' if (upgrade_brew | bool) else '--no-upgrade' }}
+  loop: "{{ _profile_files.results | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item }}"
+  environment:
+    PATH: "{{ brew_env_path }}"
+    HOMEBREW_NO_AUTO_UPDATE: "1"
+  changed_when: true
+
+- name: brew bundle (Brewfile.local)
+  ansible.builtin.command:
+    cmd: >-
+      {{ brew_bin }} bundle --file={{ dotfiles_dir }}/Brewfile.local
+      {{ '' if (upgrade_brew | bool) else '--no-upgrade' }}
+  when: _brewfile_local.stat.exists
+  environment:
+    PATH: "{{ brew_env_path }}"
+    HOMEBREW_NO_AUTO_UPDATE: "1"
+  changed_when: true

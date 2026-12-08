@@ -1,0 +1,6 @@
+---
+- name: Fetch all git submodules (oh-my-zsh, tpm, dracula, zsh plugins)
+  ansible.builtin.command:
+    cmd: git submodule update --init --recursive
+    chdir: "{{ dotfiles_dir }}"
+  changed_when: false

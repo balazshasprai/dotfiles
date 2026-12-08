@@ -1,0 +1,105 @@
+---
+# Defaults for the whole playbook. Everything here can be overridden:
+#   - per machine: ansible/host_vars/<hostname>.yml (see host_vars/README.md)
+#   - per run:     ./bootstrap.sh -e <var>=<value>
+
+# ── sudo ──────────────────────────────────────────────────────────────────
+# bootstrap.sh sets this based on its sudo check. true = the playbook may
+# use become for system tasks (zypper/apt, Homebrew prefix creation).
+use_sudo: true
+
+# ── stow ──────────────────────────────────────────────────────────────────
+# Packages stowed when the prompt is answered with a blank line.
+default_stow_packages:
+  - zsh
+  - nvim
+  - tmux
+  - opencode
+  # - alacritty
+  # - sway      # Linux-only (Wayland WM setup)
+  # - dtsway    # Linux-only
+  # - kde       # Linux-only (KDE window rules)
+
+# These are skipped automatically on macOS with a warning.
+linux_only_stow_packages: [sway, dtsway, kde]
+
+# ── brew ──────────────────────────────────────────────────────────────────
+# Brewfiles live in the repo root: the base `Brewfile` is always bundled,
+# and each selected profile bundles `<token>.Brewfile` on top of it.
+# `Brewfile.local` (gitignored) is auto-bundled when it exists.
+brew_profile_tokens:
+  - opencode
+  - k8s
+  - talos
+  - infra
+
+# false = `brew bundle` runs with --no-upgrade (non-destructive re-runs).
+# true  = outdated formulae get upgraded during the run.
+upgrade_brew: false
+
+# ── post-stow steps ───────────────────────────────────────────────────────
+run_tpm_install: true
+run_nvim_sync: true
+
+# ── cached shell completions ──────────────────────────────────────────────
+# The post role pre-bakes these tools' zsh completions into
+# ~/.cache/zsh-completions/_<tool> (fpath-style, compinit-autoloaded), so
+# shell startup spawns no binaries. The .zshrc adds the dir to $fpath;
+# missing files are simply skipped.
+zsh_completion_cache:
+  kubectl: "kubectl completion zsh"
+  omnictl: "omnictl completion zsh"
+  talosctl: "talosctl completion zsh"
+  influx: "influx completion zsh"
+  kubebuilder: "kubebuilder completion zsh"
+  kubie: "kubie generate-completion"
+  glab: "glab completion -s zsh"
+  opencode: "opencode --completions zsh"
+
+# true = regenerate the cache on this run (after upgrading tools)
+refresh_completions: false
+
+# ── system packages pulled in by the stow selection ───────────────────────
+# Stowing a config also provisions the binaries that config needs: whatever
+# matches the current stow_packages selection is unioned into the zypper/apt
+# list. Keep keys in sync with the available stow packages.
+# (Debian/Ubuntu caveat: some of these are named differently there.)
+stow_system_packages:
+  alacritty:
+    - alacritty
+  sway:
+    - sway
+    - waybar
+    - kanshi
+  dtsway:
+    - sway
+    - waybar
+  kde: []
+  opencode: []
+  nvim: []
+  tmux: []
+  zsh: []
+
+# ── system packages (Linux) ───────────────────────────────────────────────
+# Base set: what brew needs to bootstrap + shared shell deps.
+bootstrap_packages_zypper:
+  - git
+  - curl
+  - make
+  - gcc
+  - gcc-c++
+  - zsh
+  - tmux
+  - neovim
+  - fzf
+  # - alacritty
+  # - waybar
+
+bootstrap_packages_apt:
+  - git
+  - curl
+  - build-essential
+  - zsh
+  - tmux
+  - neovim
+  - fzf

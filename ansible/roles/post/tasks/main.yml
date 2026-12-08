@@ -1,0 +1,87 @@
+---
+- name: Locate zsh
+  ansible.builtin.command:
+    cmd: which zsh
+  register: _zsh_which
+  changed_when: false
+  failed_when: false
+  when: ansible_os_family != 'Darwin'
+
+- name: Look up the current login shell
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ ansible_user_id }}"
+  when: ansible_os_family != 'Darwin'
+
+- name: Set zsh as the login shell (no manual chsh needed)
+  become: "{{ use_sudo | bool }}"
+  ansible.builtin.user:
+    name: "{{ ansible_user_id }}"
+    shell: "{{ _zsh_which.stdout }}"
+  register: _chsh
+  when:
+    - ansible_os_family != 'Darwin'
+    - use_sudo | bool
+    - _zsh_which.rc == 0
+    - getent_passwd[ansible_user_id][4] != _zsh_which.stdout
+
+- name: Note about the login shell change
+  ansible.builtin.debug:
+    msg: >-
+      Login shell set to {{ _zsh_which.stdout }} — already-running terminal
+      sessions inherit the old $SHELL, so log out/in (or reboot) before
+      expecting zsh.
+  when: _chsh.changed | default(false)
+
+- name: Reminder (Linux) — set zsh as the login shell manually
+  ansible.builtin.debug:
+    msg: "Make zsh your login shell with: chsh -s \"$(which zsh)\""
+  when: (ansible_os_family != 'Darwin') and ((not (use_sudo | bool)) or (_zsh_which.rc != 0))
+
+- name: Check for tpm's install script
+  ansible.builtin.stat:
+    path: "{{ ansible_env.HOME }}/.tmux/plugins/tpm/bin/install_plugins"
+  register: _tpm_install_script
+  when: run_tpm_install | bool
+
+- name: Install tmux plugins (tpm)
+  ansible.builtin.command:
+    cmd: "{{ ansible_env.HOME }}/.tmux/plugins/tpm/bin/install_plugins"
+  when: (run_tpm_install | bool) and (_tpm_install_script.stat.exists | default(false))
+  failed_when: false
+  changed_when: true
+
+- name: Sync neovim plugins (headless lazy.nvim)
+  ansible.builtin.command:
+    cmd: nvim --headless "+Lazy! sync" +qa
+  environment:
+    PATH: "{{ brew_env_path }}"
+  when: run_nvim_sync | bool
+  failed_when: false
+  changed_when: true
+
+- name: Check for cached zsh completions
+  ansible.builtin.stat:
+    path: "{{ ansible_env.HOME }}/.cache/zsh-completions/_{{ item.key }}"
+  loop: "{{ zsh_completion_cache | dict2items }}"
+  register: _comp_cache
+
+- name: Pre-bake cached zsh completions (fpath-style; removes ~10 binary spawns per shell start)
+  ansible.builtin.shell:
+    cmd: >-
+      mkdir -p ~/.cache/zsh-completions &&
+      {{ item.item.value }} > ~/.cache/zsh-completions/._{{ item.item.key }}.tmp 2>/dev/null &&
+      mv ~/.cache/zsh-completions/._{{ item.item.key }}.tmp ~/.cache/zsh-completions/_{{ item.item.key }} ||
+      rm -f ~/.cache/zsh-completions/._{{ item.item.key }}.tmp
+  loop: "{{ _comp_cache.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when: (not item.stat.exists) or (refresh_completions | bool)
+  environment:
+    PATH: "{{ brew_env_path }}"
+  failed_when: false
+  changed_when: true
+
+- name: Done
+  ansible.builtin.debug:
+    msg: "Bootstrap complete — open a new shell to pick everything up."

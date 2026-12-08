@@ -1,0 +1,75 @@
+---
+- name: Skip zsh glue when zsh is not in the stow selection
+  ansible.builtin.meta: end_play
+  when: "'zsh' not in stow_packages"
+
+# The glue targets live INSIDE the repo (dotfiles/zsh/.oh-my-zsh/...), not via
+# $HOME — ~/.oh-my-zsh is a stow symlink to that dir, so the effect is the same,
+# but these tasks no longer depend on stowing zsh having happened first.
+- name: Drop .gitignore files into the oh-my-zsh submodule working tree
+  ansible.builtin.copy:
+    src: "{{ dotfiles_dir }}/{{ item.src }}"
+    dest: "{{ dotfiles_dir }}/{{ item.dest }}"
+    mode: "0644"
+  loop:
+    - { src: "zsh/.oh-my-zsh-plugins.gitignore", dest: "zsh/.oh-my-zsh/plugins/.gitignore" }
+    - { src: "zsh/.oh-my-zsh-themes.gitignore", dest: "zsh/.oh-my-zsh/themes/.gitignore" }
+
+- name: Stat glue destinations
+  ansible.builtin.stat:
+    path: "{{ dotfiles_dir }}/{{ item.dest }}"
+  loop: "{{ ohmyzsh_glue }}"
+  register: glue_stats
+
+- name: Remove real files/dirs at glue targets (mirrors setup.sh safe_link's rm -rf)
+  ansible.builtin.file:
+    path: "{{ dotfiles_dir }}/{{ item.item.dest }}"
+    state: absent
+  loop: "{{ glue_stats.results }}"
+  when: item.stat.exists and not item.stat.islnk
+  loop_control:
+    label: "{{ item.item.dest }}"
+
+- name: Link dracula theme + extra plugins into oh-my-zsh
+  ansible.builtin.file:
+    src: "{{ dotfiles_dir }}/{{ item.src }}"
+    dest: "{{ dotfiles_dir }}/{{ item.dest }}"
+    state: link
+    force: true
+  loop: "{{ ohmyzsh_glue }}"
+
+- name: Effective stow list (Linux-only packages removed on macOS)
+  ansible.builtin.set_fact:
+    stow_list: >-
+      {{ stow_packages | difference(linux_only_stow_packages)
+         if ansible_os_family == 'Darwin' else stow_packages }}
+
+- name: Warn about Linux-only packages skipped on macOS
+  ansible.builtin.debug:
+    msg: "Not stowing on macOS (Linux-only): {{ stow_packages | intersect(linux_only_stow_packages) }}"
+  when:
+    - ansible_os_family == 'Darwin'
+    - (stow_packages | intersect(linux_only_stow_packages)) | length > 0
+
+- name: Check that stow package sources exist
+  ansible.builtin.stat:
+    path: "{{ dotfiles_dir }}/{{ item }}"
+  loop: "{{ stow_list }}"
+  register: _stow_sources
+
+- name: Stow each selected package
+  ansible.builtin.command:
+    cmd: stow --dir={{ dotfiles_dir }} --target={{ ansible_env.HOME }} {{ item.item }}
+  loop: "{{ _stow_sources.results | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item }}"
+  environment:
+    PATH: "{{ brew_env_path }}"
+  changed_when: true
+
+- name: Warn about stow packages with no source directory
+  ansible.builtin.debug:
+    msg: "No source directory for stow package: {{ item.item }}"
+  loop: "{{ _stow_sources.results | rejectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item }}"
