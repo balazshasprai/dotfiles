@@ -1,4 +1,7 @@
 # Local, machine-specific brew additions. Loaded automatically by the
 # homebrew role when this file exists, never committed.
 Brewfile.local
+
+# Machine-specific nvim plugins (work/private), never committed.
+nvim/.config/nvim/lua/plugins/local_*.lua
 local.Brewfile
