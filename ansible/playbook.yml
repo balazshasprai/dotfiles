@@ -1,0 +1,87 @@
+---
+# Run via ./bootstrap.sh (recommended) — it provisions a throwaway Ansible
+# without touching the system. Can also be run directly:
+#
+#   ansible-playbook -i ansible/inventory/local.yml ansible/playbook.yml \
+#     -e use_sudo=true [-K] \
+#     [-e stow_packages_input="zsh nvim"] [-e brew_profiles_input="k8s talos"]
+#
+# Setting the *_input vars via -e skips the interactive prompts.
+# stow_packages_input=none skips stowing entirely.
+# List inputs accept commas and/or spaces as separators.
+
+- name: Bootstrap the dotfiles repo onto this machine
+  hosts: all
+  connection: local
+  gather_facts: true
+
+  vars_prompt:
+    - name: stow_packages_input
+      prompt: |
+        Packages to stow (comma- or space-separated, blank = default, "none" = skip)
+        Packages: zsh nvim tmux opencode alacritty sway dtsway kde
+      private: false
+      default: ""
+
+    - name: brew_profiles_input
+      prompt: |
+        Extra Brew profiles to bundle (comma- or space-separated, blank = just the base)
+        Profiles: opencode k8s talos infra
+      private: false
+      default: ""
+
+  vars:
+    # Repo root (this file lives in <repo>/ansible/)
+    dotfiles_dir: "{{ playbook_dir | realpath | dirname }}"
+
+    stow_packages: >-
+      {%- if stow_packages_input | trim | lower == 'none' -%}
+        []
+      {%- elif stow_packages_input | trim | length > 0 -%}
+        {{ stow_packages_input
+           | regex_replace('[, ]+', ' ') | trim | split(' ')
+           | map('trim') | reject('equalto', '') | list }}
+      {%- else -%}
+        {{ default_stow_packages }}
+      {%- endif -%}
+
+    brew_profiles: >-
+      {%- if brew_profiles_input | trim | length > 0 -%}
+        {{ brew_profiles_input
+           | regex_replace('[, ]+', ' ') | trim | split(' ')
+           | map('trim') | reject('equalto', '') | list }}
+      {%- else -%}
+        []
+      {%- endif -%}
+
+  pre_tasks:
+    - name: Load per-machine overrides (host_vars/<hostname>.yml, if present)
+      ansible.builtin.include_vars:
+        file: "{{ item }}"
+      with_first_found:
+        - files:
+            - "host_vars/{{ ansible_hostname }}.yml"
+            - "host_vars/{{ ansible_fqdn }}.yml"
+          paths: "{{ playbook_dir }}"
+          skip: true
+
+    - name: Reject unknown brew profiles
+      ansible.builtin.assert:
+        that: brew_profiles | difference(brew_profile_tokens) | length == 0
+        fail_msg: >-
+          Unknown brew profile(s): {{ brew_profiles | difference(brew_profile_tokens) }}.
+          Available: {{ brew_profile_tokens }}.
+
+    - name: Sanity-check the OS
+      ansible.builtin.assert:
+        that: ansible_os_family in ['Suse', 'Debian', 'Darwin']
+        fail_msg: >-
+          Unsupported OS family '{{ ansible_os_family }}'. Add a packages task
+          plus a bootstrap_packages_* list for it in group_vars/all.yml.
+
+  roles:
+    - packages      # system packages (Linux only; skipped on macOS)
+    - homebrew      # install brew if missing, then brew bundle
+    - submodules    # oh-my-zsh, tpm, dracula, zsh plugins
+    - stow          # stow selected packages + oh-my-zsh glue
+    - post          # tpm install, nvim lazy sync, hints

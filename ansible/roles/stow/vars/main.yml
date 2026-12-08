@@ -1,0 +1,9 @@
+---
+# The glue targets live INSIDE the repo (dotfiles/zsh/.oh-my-zsh/...), not via
+# $HOME — ~/.oh-my-zsh is a stow symlink to that dir, so the effect is the same,
+# but these tasks no longer depend on stowing zsh having happened first.
+ohmyzsh_glue:
+  - { src: "zsh/.zsh/themes/dracula-zsh/dracula.zsh-theme", dest: "zsh/.oh-my-zsh/themes/dracula.zsh-theme" }
+  - { src: "zsh/.zsh/plugins/fzf-tab", dest: "zsh/.oh-my-zsh/plugins/fzf-tab" }
+  - { src: "zsh/.zsh/plugins/zsh-completions", dest: "zsh/.oh-my-zsh/plugins/zsh-completions" }
+  - { src: "zsh/.zsh/plugins/zsh-autosuggestions", dest: "zsh/.oh-my-zsh/plugins/zsh-autosuggestions" }

@@ -1,0 +1,30 @@
+---
+- name: Check that system package installation is possible
+  ansible.builtin.assert:
+    that: (use_sudo | bool) or (ansible_user_id == 'root') or (ansible_os_family == 'Darwin')
+    fail_msg: >-
+      System packages need root. Re-run ./bootstrap.sh and answer "yes" to the
+      sudo question, or pass `-e use_sudo=true -K` directly.
+
+- name: Resolve system packages requested by the stow selection
+  ansible.builtin.set_fact:
+    stow_system_pkgs: >-
+      {{ stow_system_packages
+         | dict2items
+         | selectattr('key', 'in', stow_packages)
+         | map(attribute='value') | flatten }}
+
+- name: Install system packages (openSUSE / SUSE)
+  become: "{{ use_sudo | bool }}"
+  community.general.zypper:
+    name: "{{ bootstrap_packages_zypper + stow_system_pkgs }}"
+    state: present
+  when: ansible_os_family == 'Suse'
+
+- name: Install system packages (Debian / Ubuntu)
+  become: "{{ use_sudo | bool }}"
+  ansible.builtin.apt:
+    name: "{{ bootstrap_packages_apt + stow_system_pkgs }}"
+    state: present
+    update_cache: true
+  when: ansible_os_family == 'Debian'

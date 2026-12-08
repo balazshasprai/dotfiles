@@ -1,0 +1,9 @@
+---
+# Extra Ansible collections needed by the playbook.
+#
+# community.general provides the zypper module (ansible-core alone has no
+# zypper). Everything else used ships with ansible-core; Homebrew is installed
+# via its own install script, not a module. bootstrap.sh installs whatever is
+# listed here, so future roles can add collections without script changes.
+collections:
+  - name: community.general

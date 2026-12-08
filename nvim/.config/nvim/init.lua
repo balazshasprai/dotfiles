@@ -41,6 +41,7 @@ vim.filetype.add({
     ["values.yaml"] = "helm",
   },
   pattern = {
+    [".*Brewfile"]                  = "ruby",
     [".*Jenkinsfile"]               = "groovy",
     ["*/templates/*.yaml"]          = "helm",
     ["*/templates/*.tpl"]           = "helm",
