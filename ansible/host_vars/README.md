@@ -16,5 +16,15 @@ upgrade_brew: true
 
 These files override the defaults in `../group_vars/all.yml` for that machine
 only. They can be committed (so machine configs survive reinstalls and can be
-shared) or kept out of git by naming them `<hostname>.yml.local` and pointing
-the hostname match at that — or simply not committing the file.
+shared). Private values (work repo URLs etc.) go in `<hostname>.local.yml`
+instead — gitignored, loaded right after `<hostname>.yml`:
+
+```yaml
+# ansible/host_vars/work-mac.local.yml
+---
+nvim_work_repo: git@bitbucket.example.com:~user/nvim-work.git
+```
+
+`nvim_work_repo` is cloned to `~/.config/nvim-work` (clone-only); its
+`lua/work/*.lua` specs are imported by `nvim/.config/nvim/lua/lazy_setup.lua`
+when that directory exists.

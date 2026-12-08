@@ -29,8 +29,14 @@ ansible/
     homebrew/    # install brew if missing (prefix pre-created w/ sudo), brew bundle
     submodules/  # git submodule update --init --recursive
     stow/        # stow selected packages + oh-my-zsh glue + gitignore copies
+    nvim_work/   # clone optional private nvim plugin repo (nvim_work_repo)
     post/        # login shell, tpm install, nvim lazy sync, completion cache
 ```
+
+Private/work-only nvim plugins live in a separate private repo cloned to
+`~/.config/nvim-work` (`lua/work/*.lua`), imported by `lazy_setup.lua` only
+when present. Its URL goes in gitignored `host_vars/<hostname>.local.yml` —
+never put work URLs/hostnames in this public repo (not even `.gitmodules`).
 
 ## How selection works
 

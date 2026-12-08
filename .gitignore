@@ -4,4 +4,7 @@ Brewfile.local
 
 # Machine-specific nvim plugins (work/private), never committed.
 nvim/.config/nvim/lua/plugins/local_*.lua
+
+# Private per-machine Ansible vars (e.g. work repo URLs), never committed.
+ansible/host_vars/*.local.yml
 local.Brewfile

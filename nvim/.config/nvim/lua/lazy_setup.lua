@@ -1,3 +1,8 @@
+-- Optional private plugin repo (e.g. work-only): ~/.config/nvim-work/lua/work/*.lua
+local work_dir = vim.fn.stdpath "config" .. "-work"
+local has_work = vim.uv.fs_stat(work_dir .. "/lua/work") ~= nil
+if has_work then vim.opt.rtp:prepend(work_dir) end
+
 require("lazy").setup({
   {
     "AstroNvim/AstroNvim",
@@ -13,6 +18,7 @@ require("lazy").setup({
   },
   { import = "community" },
   { import = "plugins" },
+  has_work and { import = "work" } or {},
   -- ADD THIS BLOCK:
   {
     "nvim-neo-tree/neo-tree.nvim",
@@ -28,6 +34,7 @@ require("lazy").setup({
   ui = { backdrop = 100 },
   performance = {
     rtp = {
+      paths = has_work and { work_dir } or {},
       -- disable some rtp plugins, add more to your liking
       disabled_plugins = {
         "gzip",

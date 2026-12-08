@@ -41,6 +41,13 @@ upgrade_brew: false
 run_tpm_install: true
 run_nvim_sync: true
 
+# ── optional private nvim plugin repo ─────────────────────────────────────
+# When set, the nvim_work role clones it to nvim_work_dir (clone-only, never
+# touches an existing checkout); lazy_setup.lua imports its lua/work/*.lua.
+# Keep the URL out of git: set it in host_vars/<hostname>.local.yml.
+nvim_work_repo: ""
+nvim_work_dir: "{{ ansible_env.HOME }}/.config/nvim-work"
+
 # ── cached shell completions ──────────────────────────────────────────────
 # The post role pre-bakes these tools' zsh completions into
 # ~/.cache/zsh-completions/_<tool> (fpath-style, compinit-autoloaded), so

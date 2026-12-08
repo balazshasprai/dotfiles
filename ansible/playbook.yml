@@ -65,6 +65,16 @@
           paths: "{{ playbook_dir }}"
           skip: true
 
+    - name: Load private per-machine overrides (host_vars/<hostname>.local.yml, gitignored)
+      ansible.builtin.include_vars:
+        file: "{{ item }}"
+      with_first_found:
+        - files:
+            - "host_vars/{{ ansible_hostname }}.local.yml"
+            - "host_vars/{{ ansible_fqdn }}.local.yml"
+          paths: "{{ playbook_dir }}"
+          skip: true
+
     - name: Reject unknown brew profiles
       ansible.builtin.assert:
         that: brew_profiles | difference(brew_profile_tokens) | length == 0
@@ -84,4 +94,5 @@
     - homebrew      # install brew if missing, then brew bundle
     - submodules    # oh-my-zsh, tpm, dracula, zsh plugins
     - stow          # stow selected packages + oh-my-zsh glue
+    - nvim_work     # optional private nvim plugin repo (nvim_work_repo)
     - post          # tpm install, nvim lazy sync, hints

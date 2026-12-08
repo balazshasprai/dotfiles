@@ -1,0 +1,7 @@
+---
+- name: Clone the private nvim plugin repo (clone-only, existing checkout untouched)
+  ansible.builtin.git:
+    repo: "{{ nvim_work_repo }}"
+    dest: "{{ nvim_work_dir }}"
+    update: false
+  when: nvim_work_repo | length > 0
