@@ -1,0 +1,5 @@
+#!/bin/bash
+
+source .jellyfin-mpv-shim/bin/activate
+
+~/.jellyfin-mpv-shim/bin/jellyfin-mpv-shim

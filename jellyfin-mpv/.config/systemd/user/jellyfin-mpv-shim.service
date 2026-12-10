@@ -1,0 +1,12 @@
+[Unit]
+Description=Cross-platform cast client for Jellyfin
+After=network.target
+
+[Service]
+ExecStart=/home/balazshasprai/.local/bin/jfm
+; Restart=always
+; RestartSec=5
+
+[Install]
+WantedBy=default.target
+
