@@ -1,48 +1,9 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "theme": "dracula",
-  // "model": "opencode/glm-5",
   "model": "litellm/go/glm-5.3-flash",
-  // LiteLLM on ovh (https://llm.blzs.io): OpenCode Go as go/<model>, plus "small"
-  // (A2000).
+  // LiteLLM on ovh (https://llm.blzs.io): OpenCode Go as go/<model>, plus "small" (A2000).
   "provider": {
-    "opencode": {
-      "models": {
-        "glm-5": {
-          "name": "GLM-5 (Architect)",
-          "tool_call": true
-        },
-        "kimi-k2.5": {
-          "name": "Kimi K2.5 (Refactor)",
-          "tool_call": true
-        }
-      }
-    },
-    "local": {
-      "npm": "@ai-sdk/openai-compatible",
-      "name": "llama.cpp (local)",
-      "options": {
-        "baseURL": "http://127.0.0.1:8080/v1",
-        "apiKey": "{env:LLM_API_KEY}"
-      },
-      "models": {
-        "Qwen3.8-27B-UD-Q4_K_XL": {
-          "name": "Qwen3.8 27B (local, dense)",
-          "tool_call": true,
-          "limit": { "context": 65536, "output": 16384 }
-        },
-        "Qwen3.6-27B-IQ4_XS": {
-          "name": "Qwen3.6 27B (local, dense)",
-          "tool_call": true,
-          "limit": { "context": 65536, "output": 16384 }
-        },
-        "Qwen4-35B-A3B-UD-IQ4_XS": {
-          "name": "Qwen4 35B-A3B (local, MoE)",
-          "tool_call": true,
-          "limit": { "context": 65536, "output": 16384 }
-        }
-      }
-    },
     "litellm": {
       "name": "LiteLLM",
       "npm": "@ai-sdk/openai-compatible",
