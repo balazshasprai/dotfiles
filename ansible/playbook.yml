@@ -94,5 +94,6 @@
     - homebrew      # install brew if missing, then brew bundle
     - submodules    # oh-my-zsh, tpm, dracula, zsh plugins
     - stow          # stow selected packages + oh-my-zsh glue
+    - kde           # custom accent color in kdeglobals (Linux only)
     - nvim_work     # optional private nvim plugin repo (nvim_work_repo)
     - post          # tpm install, nvim lazy sync, hints

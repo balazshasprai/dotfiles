@@ -37,6 +37,12 @@ brew_profile_tokens:
 # true  = outdated formulae get upgraded during the run.
 upgrade_brew: false
 
+# ── KDE Plasma ────────────────────────────────────────────────────────────
+# Custom accent color (RGB triplet) written into ~/.config/kdeglobals
+# ([General] AccentColor / LastUsedCustomAccentColor) via kwriteconfig.
+# Empty string = skip. Takes effect at next login on a fresh machine.
+kde_accent_color: "61,212,37"
+
 # ── post-stow steps ───────────────────────────────────────────────────────
 run_tpm_install: true
 run_nvim_sync: true

@@ -1,0 +1,61 @@
+---
+# Writes the configured custom accent color into ~/.config/kdeglobals
+# ([General] AccentColor + LastUsedCustomAccentColor — exactly what the
+# System Settings accent picker writes for a custom color).
+#
+# The file itself can't be stowed: Plasma rewrites it constantly and it is
+# full of machine state (ColorSchemeHash, terminal app choice, ...), same
+# reason kglobalshortcutsrc is untracked. So just these two keys are managed
+# here, idempotently — the write only happens when the value differs.
+
+- name: Decide whether the accent color should be applied
+  ansible.builtin.set_fact:
+    kde_apply: >-
+      {{ (kde_accent_color | trim | length > 0) and (ansible_os_family != 'Darwin') }}
+
+- name: Locate kwriteconfig (KF6 first)
+  ansible.builtin.shell: command -v kwriteconfig6 || command -v kwriteconfig5
+  register: _kwrite_bin
+  changed_when: false
+  failed_when: false
+  when: kde_apply | bool
+
+- name: Locate kreadconfig (KF6 first)
+  ansible.builtin.shell: command -v kreadconfig6 || command -v kreadconfig5
+  register: _kread_bin
+  changed_when: false
+  failed_when: false
+  when: kde_apply | bool
+
+- name: Read the current accent color from kdeglobals
+  ansible.builtin.command:
+    cmd: "{{ _kread_bin.stdout }} --file kdeglobals --group General --key AccentColor"
+  register: _accent_current
+  changed_when: false
+  when:
+    - kde_apply | bool
+    - _kread_bin.stdout | trim | length > 0
+
+- name: Apply custom accent color to kdeglobals
+  ansible.builtin.command:
+    cmd: >-
+      {{ _kwrite_bin.stdout }} --file kdeglobals --group General
+      --key {{ item }} "{{ kde_accent_color }}"
+  loop:
+    - AccentColor
+    - LastUsedCustomAccentColor
+  when:
+    - kde_apply | bool
+    - _kwrite_bin.stdout | trim | length > 0
+    - _accent_current.stdout | default('') != kde_accent_color
+  loop_control:
+    label: "{{ item }}"
+
+- name: Note about a missing kwriteconfig
+  ansible.builtin.debug:
+    msg: >-
+      kde_accent_color is set but kwriteconfig(5/6) was not found — skipping
+      the accent color (KDE frameworks not installed on this machine).
+  when:
+    - kde_apply | bool
+    - _kwrite_bin.stdout | default('') | trim | length == 0
