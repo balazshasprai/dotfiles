@@ -25,5 +25,4 @@ safe_link() {
 safe_link ~/.zsh/themes/dracula-zsh/dracula.zsh-theme ~/.oh-my-zsh/themes/dracula.zsh-theme
 safe_link ~/.zsh/plugins/fzf-tab ~/.oh-my-zsh/plugins/fzf-tab
 safe_link ~/.zsh/plugins/zsh-completions ~/.oh-my-zsh/plugins/zsh-completions
-safe_link ~/.zsh/plugins/zsh-autosuggestions ~/.oh-my-zsh/plugins/zsh-autosuggestions
 

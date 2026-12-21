@@ -6,4 +6,3 @@ ohmyzsh_glue:
   - { src: "zsh/.zsh/themes/dracula-zsh/dracula.zsh-theme", dest: "zsh/.oh-my-zsh/themes/dracula.zsh-theme" }
   - { src: "zsh/.zsh/plugins/fzf-tab", dest: "zsh/.oh-my-zsh/plugins/fzf-tab" }
   - { src: "zsh/.zsh/plugins/zsh-completions", dest: "zsh/.oh-my-zsh/plugins/zsh-completions" }
-  - { src: "zsh/.zsh/plugins/zsh-autosuggestions", dest: "zsh/.oh-my-zsh/plugins/zsh-autosuggestions" }

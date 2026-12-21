@@ -15,6 +15,27 @@
     - { src: "zsh/.oh-my-zsh-plugins.gitignore", dest: "zsh/.oh-my-zsh/plugins/.gitignore" }
     - { src: "zsh/.oh-my-zsh-themes.gitignore", dest: "zsh/.oh-my-zsh/themes/.gitignore" }
 
+- name: Remove obsolete zsh-autosuggestions glue symlink
+  # omz vendors this plugin since a1115e6e (Sep 2026); symlink-over-a-tracked-dir
+  # breaks `omz update` (autostash dies with "beyond a symbolic link").
+  ansible.builtin.file:
+    path: "{{ dotfiles_dir }}/zsh/.oh-my-zsh/plugins/zsh-autosuggestions"
+    state: absent
+
+- name: Check whether this omz revision bundles the autosuggestions plugin
+  ansible.builtin.command:
+    cmd: git cat-file -e HEAD:plugins/zsh-autosuggestions
+    chdir: "{{ dotfiles_dir }}/zsh/.oh-my-zsh"
+  changed_when: false
+  failed_when: false
+  register: _omz_bundles_autosugg
+
+- name: Restore oh-my-zsh's bundled plugins/zsh-autosuggestions
+  ansible.builtin.command:
+    cmd: git restore -- plugins/zsh-autosuggestions
+    chdir: "{{ dotfiles_dir }}/zsh/.oh-my-zsh"
+  when: _omz_bundles_autosugg.rc == 0
+
 - name: Stat glue destinations
   ansible.builtin.stat:
     path: "{{ dotfiles_dir }}/{{ item.dest }}"

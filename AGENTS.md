@@ -29,6 +29,7 @@ ansible/
     homebrew/    # install brew if missing (prefix pre-created w/ sudo), brew bundle
     submodules/  # git submodule update --init --recursive
     stow/        # stow selected packages + oh-my-zsh glue + gitignore copies
+    kde/         # custom accent color into kdeglobals (Linux only)
     nvim_work/   # clone optional private nvim plugin repo (nvim_work_repo)
     post/        # login shell, tpm install, nvim lazy sync, completion cache
 ```
@@ -96,6 +97,11 @@ never put work URLs/hostnames in this public repo (not even `.gitmodules`).
    brew installer handles the CLT prompt; bootstrap pre-creates
    `/opt/homebrew` with sudo (Apple Silicon) so brew itself installs
    passwordless afterward.
+10. **omz vendors some plugins now** (zsh-autosuggestions + zsh-syntax-
+   highlighting since Sep 2026). Never glue-symlink an external checkout over
+   a path that omz tracks in git: `omz update` runs `git rebase --autostash`
+   and autostash dies with "beyond a symbolic link". fzf-tab/zsh-completions
+   are still untracked upstream, so their glue links are fine.
 
 ## Verification workflow (do this before every commit)
 
